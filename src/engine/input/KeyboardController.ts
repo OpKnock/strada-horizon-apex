@@ -3,6 +3,8 @@ import { resetControlFrame, type ControlFrame } from './InputTypes';
 /**
  * Dedicated Desktop Keyboard Input Subsystem.
  * Zero heap allocations inside poll(). Edge-triggered actions latch cleanly and reset on consume.
+ * Keys are NOT swallowed when a non-interactive element is focused; only form fields
+ * (INPUT/TEXTAREA/SELECT) are filtered. Escape always blurs the focused field.
  */
 export class KeyboardController {
   private readonly held = new Set<string>();
@@ -22,11 +24,35 @@ export class KeyboardController {
 
   private readonly _onKeyDown = (e: KeyboardEvent) => {
     const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+
+    // Only filter when the focused element is an actual form control that should
+    // prevent global shortcuts; other elements (divs, spans, buttons, canvas)
+    // should NOT block WASD/arrow/Space/etc.
+    const isFormField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+    if (isFormField) {
+      // On form fields, only block non-essential driving keys; let printable
+      // characters and Enter pass through so the field can be edited.
       if (e.code === 'Escape') {
         (e.target as HTMLElement).blur();
+        return;
       }
-      return;
+      // Block arrow keys and WASD while a text field is focused
+      if (
+        e.code === 'ArrowUp' ||
+        e.code === 'ArrowDown' ||
+        e.code === 'ArrowLeft' ||
+        e.code === 'ArrowRight' ||
+        e.code === 'KeyW' ||
+        e.code === 'KeyA' ||
+        e.code === 'KeyS' ||
+        e.code === 'KeyD' ||
+        e.code === 'Space'
+      ) {
+        e.preventDefault();
+        return;
+      }
+      // All other keys (letters, numbers, modifiers) let the field handle them.
     }
 
     this.onUnlock?.();

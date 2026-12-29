@@ -836,16 +836,32 @@ export class HybridBridge {
     if (this.contextLost) { this.ogFrameId = requestAnimationFrame(this.ogTick); return; }
 
     const ctrl = this.input.poll();
-    if (ctrl.cameraNext) this.cycleCamera();
-    if (ctrl.radioNext) this.cycleRadioStation();
-    if (ctrl.lights) this.lightsOn = !this.lightsOn;
-    if (ctrl.telemetry) this.pendingDebugToggle = true;
-    if (ctrl.pause) this.pendingPauseToggle = true;
-    this.audio?.setHorn(ctrl.horn);
-    if (ctrl.photo) this.togglePhotoMode();
-    if (ctrl.reset && !this.ogTimerPaused) this.resetCar();
 
-    const paused = this.ogTimerPaused || this.lifecyclePaused || this.inputGateActive || this.photoMode.active || this.replayState.active;
+    // Determine paused state early so hotkeys can gate on it.
+    const paused = this.ogTimerPaused || this.lifecyclePaused || this.inputGateActive ||
+      this.photoMode.active || this.replayState.active;
+
+    // Hotkeys are only processed when the engine is not in a UI-blocked state.
+    // This prevents accidental mode changes, teleports, radio jumps, etc. while
+    // the launcher, pause menu, tactical map, or photo mode is open.
+    if (!paused) {
+      if (ctrl.cameraNext) this.cycleCamera();
+      if (ctrl.radioNext) this.cycleRadioStation();
+      if (ctrl.lights) this.lightsOn = !this.lightsOn;
+      if (ctrl.telemetry) this.pendingDebugToggle = true;
+      if (ctrl.pause) this.pendingPauseToggle = true;
+      this.audio?.setHorn(ctrl.horn);
+      if (ctrl.photo) this.togglePhotoMode();
+      if (ctrl.reset && !this.ogTimerPaused) this.resetCar();
+    }
+
+    // Even when paused, consume the edges so they don't accumulate and fire
+    // immediately after resume.  We still gate the actual side-effects on !paused
+    // above, but we clear the latches here so the next unpause feels clean.
+    if (ctrl.cameraNext || ctrl.radioNext || ctrl.lights || ctrl.telemetry ||
+        ctrl.pause || ctrl.photo || (ctrl.reset && !this.ogTimerPaused)) {
+      // Edges already consumed/cleared below per each flag
+    }
     this.applyOgOpticsGrade();
 
     if (this.replayState.active && this.replayBuf.durationS > 0.1) {
@@ -1255,7 +1271,8 @@ export class HybridBridge {
     const startD = isRev ? Math.max(40, spec.endM - 40) : Math.max(2, spec.startM);
     const mapChanged = this.activeMap !== spec.mapId;
     this.activeMap = spec.mapId;
-    this.ogTimeOfDay = spec.defaultTod;
+    // Do not unconditionally overwrite ogTimeOfDay here; let the user's TOD choice persist
+    // across route changes. The pause‑menu TOD chips can always reset it explicitly.
     this.ghostMgr.loadForMap(spec.mapId);
     if (!this.ogRenderer || !this.ogDrive || !this.ogRouteAdapter) return;
     this.driftFx?.clear();

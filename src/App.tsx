@@ -238,6 +238,10 @@ export default function App() {
   const handleDrive = () => {
     setLauncherOpen(false);
     setPauseOpen(false);
+    // Restart the stage so the car is not frozen at the finish line / with the
+    // summary overlay active.  restartStage() is safe to call even if the prior
+    // run had not yet finished – it just resets position and state.
+    engineRef.current?.restartStage();
     engineRef.current?.setInputMode(inputMode, true);
     if (inputMode === 'touch') {
       void hideAndroidStatusBar();
