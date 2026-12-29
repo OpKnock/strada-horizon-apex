@@ -1,0 +1,6 @@
+{
+  "name": "Strada Horizon: Apex Edition",
+  "description": "A scalable 3D browser driving simulator featuring three mountain passes, six sculpted sports cars, dynamic weather, tuning garage, and procedural Web Audio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

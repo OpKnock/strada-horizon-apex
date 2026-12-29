@@ -1,0 +1,25 @@
+{
+  "name": "Strada Horizon: Apex Edition",
+  "short_name": "Strada Horizon",
+  "description": "Next-gen scalable 3D driving simulator featuring alpine passes, touge switchbacks, desert highways, six sports cars, and procedural Web Audio.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "categories": ["games", "racing"],
+  "icons": [
+    {
+      "src": "/plates/1.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "/plates/1.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
+  ]
+}
